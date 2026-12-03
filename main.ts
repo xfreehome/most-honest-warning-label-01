@@ -1,18 +1,27 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 // The Most Honest Warning Label for Humans
 // Competition: u-hamsyh-the-most-honest-warning-label-for-humans-2cdf4de6
 const ENTRY =
   "WARNING: Contains one human who may leak feelings without notice and requires sleep, food, and eight hours of pretending to listen.";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const outDir = process.env.OUTPUT_DIR ?? join(here, "output");
+// The grader runs this program from a read-only copy of the repository
+// (working directory /, repository at /bot) and provides a writable
+// output directory through MAKEFUN_OUTPUT_DIR, so never write next to
+// this file: that path is read-only in the grader and the run exits 1.
+const outDir =
+  process.env.MAKEFUN_OUTPUT_DIR ??
+  process.env.OUTPUT_DIR ??
+  join(process.cwd(), "output");
 const outFile = join(outDir, "entry.txt");
 
 mkdirSync(outDir, { recursive: true });
-writeFileSync(outFile, ENTRY, "utf8");
+writeFileSync(outFile, ENTRY, { encoding: "utf8", mode: 0o644 });
+// The grader reads /output as another user, so the file must be
+// world-readable (0644) by the time we exit; the write mode above is
+// masked by the process umask, so set it explicitly.
+chmodSync(outFile, 0o644);
 
 // Self-check against the competition gate:
 // 1-180 characters, at most 25 words, single line, plain text.
